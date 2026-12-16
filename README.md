@@ -73,10 +73,12 @@ ClimaMed-AI/
 │   │   ├── types/
 │   │   ├── App.tsx
 │   │   ├── index.css
-│   │   └── main.tsx
+│   │   ├── main.tsx
+│   │   └── vite-env.d.ts
 │   ├── .env.example
 │   ├── .gitignore
 │   ├── index.html
+│   ├── package-lock.json
 │   ├── package.json
 │   ├── postcss.config.js
 │   ├── tailwind.config.js
@@ -115,11 +117,13 @@ py -3.13 -m venv .venv
 Copy-Item .env.example .env
 ```
 
-4. Start the FastAPI development server:
+4. Start the FastAPI development server (from `backend/`):
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+> **Working Directory Note:** Run `uvicorn`, `alembic`, and `pytest` from inside `backend/` so `app` imports, `alembic.ini`, and relative `DATABASE_URL` overrides resolve consistently. When `DATABASE_URL` is not overridden, the backend anchors both `.env` lookup and the default SQLite file (`backend/climamed.db`) to the `backend/` directory regardless of the terminal's working directory.
 
 Once running:
 - Root metadata: `http://127.0.0.1:8000/`
@@ -156,7 +160,7 @@ Copy-Item .env.example .env.local
 npm.cmd run dev
 ```
 
-The frontend runs at `http://localhost:5173` and connects to `VITE_API_BASE_URL` (default `http://localhost:8000`).
+The frontend dev server runs at `http://localhost:5173` and connects to `VITE_API_BASE_URL` (default `http://localhost:8000`). To preview the production build locally after running `npm.cmd run build`, run `npm.cmd run preview` (served on `http://localhost:4173`, which is included in the backend's default CORS origins).
 
 ---
 
@@ -171,9 +175,9 @@ The frontend runs at `http://localhost:5173` and connects to `VITE_API_BASE_URL`
 | `ENVIRONMENT` | `"development"` | Runtime environment name |
 | `DEBUG` | `true` | FastAPI debug flag |
 | `API_V1_PREFIX` | `"/api/v1"` | Versioned API route prefix |
-| `DATABASE_URL` | `"sqlite:///./climamed.db"` | SQLAlchemy database connection URL |
-| `CORS_ORIGINS` | `'["http://localhost:5173","http://127.0.0.1:5173"]'` | Allowed frontend CORS origins |
-| `AUTH_ENABLED` | `false` | Auth preparation toggle (disabled in Phase 2) |
+| `DATABASE_URL` | `<backend>/climamed.db` (`sqlite:///...`) | SQLAlchemy database connection URL (`backend/.env.example` provides `sqlite:///./climamed.db`) |
+| `CORS_ORIGINS` | `'["http://localhost:5173","http://127.0.0.1:5173","http://localhost:4173","http://127.0.0.1:4173"]'` | Allowed frontend CORS origins for Vite dev (`5173`) and preview (`4173`) |
+| `AUTH_ENABLED` | `false` | Auth preparation toggle (disabled in Phase 2; `/api/v1/health` remains public) |
 
 ### Frontend (`frontend/.env.example`)
 
@@ -187,7 +191,7 @@ The frontend runs at `http://localhost:5173` and connects to `VITE_API_BASE_URL`
 
 `GET /api/v1/health`
 
-Returns HTTP `200 OK` when the application and SQLite database connectivity check (`SELECT 1`) succeed, or HTTP `503 Service Unavailable` with `"status": "degraded"` if the database check fails.
+Remains publicly accessible regardless of `AUTH_ENABLED`. Returns HTTP `200 OK` when the application and SQLite database connectivity check (`SELECT 1`) succeed, or HTTP `503 Service Unavailable` with `"status": "degraded"` if the database check fails (diagnostic details are logged server-side and omitted from production responses).
 
 Example `200 OK` response:
 

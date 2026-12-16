@@ -1,17 +1,33 @@
 """Application configuration management using environment variables."""
 
 from functools import lru_cache
+import json
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_ENV_FILE = BACKEND_DIR / ".env"
+DEFAULT_SQLITE_URL = f"sqlite:///{(BACKEND_DIR / 'climamed.db').as_posix()}"
+
+
+def default_cors_origins() -> list[str]:
+    """Return default allowed origins for local Vite dev and preview servers."""
+    return [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ]
+
 
 class Settings(BaseSettings):
-    """Runtime configuration loaded from environment variables and .env."""
+    """Runtime configuration loaded from environment variables and backend/.env."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=DEFAULT_ENV_FILE,
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -23,13 +39,10 @@ class Settings(BaseSettings):
     debug: bool = Field(default=True)
     api_v1_prefix: str = Field(default="/api/v1")
 
-    database_url: str = Field(default="sqlite:///./climamed.db")
+    database_url: str = Field(default=DEFAULT_SQLITE_URL)
 
     cors_origins: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-        ]
+        default_factory=default_cors_origins
     )
 
     auth_enabled: bool = Field(default=False)
@@ -40,16 +53,29 @@ class Settings(BaseSettings):
         """Accept either a JSON list string or a comma-separated origin string."""
         if isinstance(value, str):
             stripped = value.strip()
+            if not stripped:
+                return default_cors_origins()
             if stripped.startswith("["):
-                import json
-
-                parsed = json.loads(stripped)
-                if isinstance(parsed, list):
-                    return [str(item).strip() for item in parsed if str(item).strip()]
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        "Invalid JSON in CORS_ORIGINS "
+                        f"({exc.msg} at position {exc.pos}). "
+                        'Provide a valid JSON array such as '
+                        '\'["http://localhost:5173"]\' or a comma-separated list.'
+                    ) from exc
+                if not isinstance(parsed, list):
+                    raise ValueError(
+                        "CORS_ORIGINS JSON value must be a list of origin strings."
+                    )
+                return [str(item).strip() for item in parsed if str(item).strip()]
             return [item.strip() for item in stripped.split(",") if item.strip()]
         if isinstance(value, list):
             return [str(item).strip() for item in value if str(item).strip()]
-        return ["http://localhost:5173", "http://127.0.0.1:5173"]
+        raise ValueError(
+            "CORS_ORIGINS must be a list of origins or a comma-separated/JSON string."
+        )
 
 
 @lru_cache
