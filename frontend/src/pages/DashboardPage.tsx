@@ -83,7 +83,7 @@ export function DashboardPage({ health }: DashboardPageProps) {
                 <StatCard
                   label="Est. medicine demand"
                   value={`${k.total_estimated_demand_units.toLocaleString()} units`}
-                  hint="D = cases × eligibility × units/course"
+                  hint="D = cases × eligibility × share × units/course"
                 />
                 <StatCard
                   label="Current simulated stock"
