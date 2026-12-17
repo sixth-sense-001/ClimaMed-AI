@@ -31,6 +31,8 @@ export function registerTokenProvider(provider: TokenProvider): void {
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   signal?: AbortSignal;
+  /** JSON-serializable request body (sets Content-Type: application/json). */
+  body?: unknown;
   /**
    * Allows callers (e.g., health checks) to inspect structured JSON payloads
    * returned with non-2xx status codes such as HTTP 503.
@@ -54,6 +56,12 @@ export async function apiRequest<T>(
     Accept: "application/json",
   };
 
+  let body: string | undefined;
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(options.body);
+  }
+
   const token = tokenProvider();
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -63,6 +71,7 @@ export async function apiRequest<T>(
     const response = await fetch(buildApiV1Url(path), {
       method: options.method ?? "GET",
       headers,
+      body,
       signal: controller.signal,
     });
 

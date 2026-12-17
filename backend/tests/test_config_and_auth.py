@@ -55,13 +55,20 @@ def test_auth_context_requires_header_when_enabled() -> None:
         )
 
     assert missing_response.status_code == 401
-    assert bearer_response.status_code == 501
+    # An invalid/expired demo token is rejected with 401.
+    assert bearer_response.status_code == 401
 
 
-def test_declarative_base_initialized_without_phase3_tables() -> None:
-    """Phase 2 Base metadata should initialize cleanly with no domain tables yet."""
+def test_declarative_base_contains_domain_tables() -> None:
+    """Base metadata should register the Phase-3 domain and simulation tables."""
     assert isinstance(Base.metadata.tables, dict)
-    assert len(Base.metadata.tables) == 0
+    expected = {
+        "facilities", "medicines", "facility_medicines", "medicine_consumptions",
+        "inventory_batches", "stock_movements", "deliveries", "delivery_items",
+        "disease_observations", "climate_observations",
+        "simulation_scenarios", "simulation_runs",
+    }
+    assert expected.issubset(set(Base.metadata.tables))
 
 
 def test_settings_resolve_paths_independently_of_cwd(

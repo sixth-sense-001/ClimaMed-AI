@@ -1,104 +1,193 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { BackendStatusCard } from "../components/BackendStatusCard";
+import { DemoModeBanner } from "../components/DemoModeBanner";
+import { PageHeader } from "../components/PageHeader";
+import { SimulationGate } from "../components/SimulationGate";
+import { StatCard } from "../components/StatCard";
+import { StatusPill } from "../components/StatusPill";
+import { useSimulation } from "../context/SimulationContext";
 import type { UseHealthStatusResult } from "../hooks/useHealthStatus";
+import type { SimulationRun } from "../types/domain";
 
-const WORKFLOW_STAGES = [
-  {
-    step: "1",
-    title: "Disease Forecasting",
-    path: "/disease-forecast",
-    status: "Scheduled for later phase",
-    description:
-      "Forecast malaria trends using historical disease surveillance and climate observations.",
-  },
-  {
-    step: "2",
-    title: "Medicine Demand Translation",
-    path: "/medicine-demand",
-    status: "Scheduled for later phase",
-    description:
-      "Compare disease-informed antimalarial demand against conventional consumption baselines.",
-  },
-  {
-    step: "3",
-    title: "Inventory Risk Analysis",
-    path: "/inventory",
-    status: "Scheduled for later phase",
-    description:
-      "Track stock-out, excess-stock, and batch expiry risks across antimalarial inventories.",
-  },
-  {
-    step: "4",
-    title: "Explainable Recommendations",
-    path: "/recommendations",
-    status: "Scheduled for later phase",
-    description:
-      "Present transparent, reviewable supply advisories for human decision-makers.",
-  },
-];
+function monthLabel(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+}
+
+function buildDiseaseSeries(run: SimulationRun) {
+  const r = run.results;
+  const hist = r.disease_history_monthly.map((h) => ({
+    month: monthLabel(h.month),
+    observed: h.reported_cases,
+    projected: null as number | null,
+    lower: null as number | null,
+    upper: null as number | null,
+  }));
+  const proj = r.disease_projection.map((p) => ({
+    month: monthLabel(p.month),
+    observed: null as number | null,
+    projected: p.projected_cases,
+    lower: p.lower_bound,
+    upper: p.upper_bound,
+  }));
+  return [...hist, ...proj];
+}
 
 interface DashboardPageProps {
   health: UseHealthStatusResult;
 }
 
 export function DashboardPage({ health }: DashboardPageProps) {
+  const { run, runLoading } = useSimulation();
+  const diseaseSeries = useMemo(
+    () => (run ? buildDiseaseSeries(run) : []),
+    [run],
+  );
+
   return (
-    <div className="space-y-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <span className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-          Phase 2 Foundation Active
-        </span>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
-          ClimaMed AI Workspace
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
-          This workspace establishes the core full-stack application shell,
-          typed API integration, and database connectivity verification. Domain
-          models, datasets, forecasting pipelines, and inventory calculations are
-          intentionally excluded from Phase 2 and will be built in upcoming
-          phases.
-        </p>
-      </section>
+    <div className="space-y-6">
+      <PageHeader
+        title="Dashboard"
+        subtitle={
+          run
+            ? `${run.results.facility.name} · scenario "${run.results.scenario?.name ?? "default"}" · horizon ${run.horizon_months} month(s)`
+            : "Climate-informed malaria demand & inventory overview"
+        }
+      />
+
+      <DemoModeBanner />
+
+      <SimulationGate>
+        {(r) => {
+          const res = r.results;
+          const k = res.kpis;
+          return (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <StatCard
+                  label="Projected malaria cases"
+                  value={k.total_projected_cases.toLocaleString()}
+                  hint={`next ${res.horizon_months} month(s), simulated`}
+                />
+                <StatCard
+                  label="Est. medicine demand"
+                  value={`${k.total_estimated_demand_units.toLocaleString()} units`}
+                  hint="D = cases × eligibility × units/course"
+                />
+                <StatCard
+                  label="Current simulated stock"
+                  value={`${k.current_total_stock_units.toLocaleString()} units`}
+                  hint="across all batches (FEFO)"
+                />
+                <StatCard
+                  label="Alerts"
+                  value={`${k.stockout_alerts} stock-out · ${k.expiry_alerts} expiry`}
+                  tone={k.stockout_alerts > 0 ? "danger" : k.expiry_alerts > 0 ? "warning" : "success"}
+                  hint={`${k.open_recommendations} open recommendation(s)`}
+                />
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-3">
+                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-slate-800">
+                      Malaria cases — observed vs projected (simulated)
+                    </h2>
+                    <Link to="/disease-forecast" className="text-xs font-medium text-brand-700 hover:underline">
+                      Details →
+                    </Link>
+                  </div>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={diseaseSeries} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                        <YAxis tick={{ fontSize: 11 }} width={40} />
+                        <Tooltip />
+                        <Area dataKey="upper" stroke="none" fill="#f59e0b" fillOpacity={0.15} name="upper bound" />
+                        <Area dataKey="lower" stroke="none" fill="#fff" fillOpacity={1} name="lower bound" />
+                        <Line type="monotone" dataKey="observed" stroke="#0f766e" strokeWidth={2} dot={false} name="observed (sim)" connectNulls={false} />
+                        <Line type="monotone" dataKey="projected" stroke="#dc2626" strokeWidth={2} strokeDasharray="6 4" dot={false} name="projected (sim)" connectNulls={false} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+
+                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h2 className="mb-3 text-sm font-semibold text-slate-800">
+                    Inventory risk overview
+                  </h2>
+                  <ul className="space-y-3 text-sm">
+                    {res.inventory.map((inv) => (
+                      <li key={inv.facility_medicine_id} className="rounded-lg border border-slate-100 p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-slate-800">{inv.product_code}</span>
+                          <StatusPill
+                            tone={inv.stockout_months.length > 0 ? "error" : "ok"}
+                            label={inv.stockout_months.length > 0 ? "Stock-out risk" : "OK"}
+                          />
+                        </div>
+                        <div className="mt-1 text-xs text-slate-500">
+                          stock {inv.current_stock} → projected {inv.final_projected_stock} {inv.inventory_unit}
+                          {inv.stockout_months.length > 0 && (
+                            <span className="text-rose-600"> · out: {inv.stockout_months.join(", ")}</span>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                    {res.recommendations.length === 0 && (
+                      <li className="text-slate-500">No open recommendations.</li>
+                    )}
+                  </ul>
+                  <Link to="/recommendations" className="mt-3 inline-block text-xs font-medium text-brand-700 hover:underline">
+                    Review recommendations →
+                  </Link>
+                </section>
+              </div>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h2 className="mb-3 text-sm font-semibold text-slate-800">
+                  Recent simulation activity
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Latest run #{r.id} executed {new Date(r.created_at).toLocaleString()} ·{" "}
+                  {res.derived_baselines.disease_observations_used} disease and{" "}
+                  {res.derived_baselines.climate_observations_used} climate observations used.
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  {[
+                    { to: "/disease-forecast", label: "Disease Forecast" },
+                    { to: "/medicine-demand", label: "Medicine Demand" },
+                    { to: "/inventory", label: "Inventory" },
+                    { to: "/recommendations", label: "Recommendations" },
+                    { to: "/reports", label: "Reports" },
+                    { to: "/simulation", label: "Simulation Control" },
+                  ].map((m) => (
+                    <Link key={m.to} to={m.to}
+                      className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-brand-600/40 hover:bg-brand-50">
+                      {m.label}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            </>
+          );
+        }}
+      </SimulationGate>
 
       <BackendStatusCard health={health} />
-
-      <section aria-labelledby="planned-workflow-heading" className="space-y-4">
-        <div>
-          <h2
-            id="planned-workflow-heading"
-            className="text-lg font-semibold text-slate-900"
-          >
-            Planned Decision-Support Workflow
-          </h2>
-          <p className="text-sm text-slate-600">
-            Navigate to any module placeholder below to review its planned
-            scope.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {WORKFLOW_STAGES.map((stage) => (
-            <Link
-              key={stage.path}
-              to={stage.path}
-              className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-600/40 hover:shadow"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">
-                  {stage.step}
-                </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                  {stage.status}
-                </span>
-              </div>
-              <h3 className="mt-3 text-base font-semibold text-slate-900 group-hover:text-brand-700">
-                {stage.title}
-              </h3>
-              <p className="mt-1 text-sm text-slate-600">{stage.description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {runLoading && <p className="text-xs text-slate-400">Refreshing simulation…</p>}
     </div>
   );
 }

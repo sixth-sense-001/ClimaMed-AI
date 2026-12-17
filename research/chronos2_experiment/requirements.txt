@@ -1,0 +1,28 @@
+# ClimaMed AI — Chronos-2 experiment environment
+# Verified working set (installed via `uv pip` into an isolated venv, Python 3.13.14)
+# Model: amazon/chronos-2 (local snapshot in models/chronos-2/)
+
+# --- core forecasting stack (chronos-forecasting 3.0.0 deps) ---
+chronos-forecasting==3.0.0
+torch==2.15.0            # CPU build (+cpu); CUDA build needed for GPU
+transformers==5.27.1
+accelerate==1.16.0
+huggingface-hub==2.7.0
+safetensors==0.8.0
+numpy==2.5.5
+pandas==3.1.2
+pyarrow                  # optional: needed for parquet I/O in future real-data work
+
+# --- experiment / notebook stack ---
+matplotlib==3.11.2
+psutil==7.2.2
+nbformat==5.11.1
+nbclient==0.11.0
+nbconvert==7.18.0
+ipykernel==7.4.0
+jupyter-client==8.10.0
+ipython==9.19.1
+
+# Full freeze of the verified environment is reproducible via:
+#   uv pip freeze --python .venv/Scripts/python.exe
+# Pinned direct deps above are the minimum required for the notebook.

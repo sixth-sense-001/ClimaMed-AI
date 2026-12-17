@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { StatusPill } from "../components/StatusPill";
+import { useSimulation } from "../context/SimulationContext";
 import { useAuthContext } from "../hooks/useAuthContext";
 import type { UseHealthStatusResult } from "../hooks/useHealthStatus";
 import type { NavItem } from "../types/navigation";
@@ -8,32 +9,44 @@ const NAV_ITEMS: NavItem[] = [
   {
     path: "/",
     label: "Dashboard",
-    phaseLabel: "Phase 2",
-    description: "System health and prototype overview",
+    phaseLabel: "Demo",
+    description: "KPIs, trends and inventory risk overview",
   },
   {
     path: "/disease-forecast",
     label: "Disease Forecast",
-    phaseLabel: "Upcoming",
-    description: "Climate-informed malaria trend outlook",
+    phaseLabel: "Demo",
+    description: "Climate-informed malaria case projections",
   },
   {
     path: "/medicine-demand",
     label: "Medicine Demand",
-    phaseLabel: "Upcoming",
-    description: "Disease-informed vs. consumption demand",
+    phaseLabel: "Demo",
+    description: "Disease-informed ACT demand estimates",
   },
   {
     path: "/inventory",
-    label: "Inventory Management",
-    phaseLabel: "Upcoming",
-    description: "Batch tracking, expiry & stock-out risk",
+    label: "Inventory",
+    phaseLabel: "Demo",
+    description: "Batches, FEFO projection & stock-outs",
   },
   {
     path: "/recommendations",
     label: "Recommendations",
-    phaseLabel: "Upcoming",
+    phaseLabel: "Demo",
     description: "Explainable human-review advisories",
+  },
+  {
+    path: "/reports",
+    label: "Reports",
+    phaseLabel: "Demo",
+    description: "Forecast, demand, inventory & rec reports",
+  },
+  {
+    path: "/simulation",
+    label: "Simulation Control",
+    phaseLabel: "Demo",
+    description: "Scenario inputs & parameter overrides",
   },
 ];
 
@@ -43,6 +56,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ health }: AppLayoutProps) {
   const auth = useAuthContext();
+  const { facilities, facilityId, setFacilityId, facility, facilitiesLoading } =
+    useSimulation();
 
   const headerTone = health.isLoading
     ? "loading"
@@ -75,7 +90,7 @@ export function AppLayout({ health }: AppLayoutProps) {
                   ClimaMed AI
                 </div>
                 <div className="text-xs text-slate-500">
-                  Decision Support Prototype
+                  Simulation Prototype · Demo Mode
                 </div>
               </div>
             </div>
@@ -98,13 +113,7 @@ export function AppLayout({ health }: AppLayoutProps) {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium">{item.label}</span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                          item.phaseLabel === "Phase 2"
-                            ? "bg-brand-100 text-brand-700"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
                         {item.phaseLabel}
                       </span>
                     </div>
@@ -120,7 +129,7 @@ export function AppLayout({ health }: AppLayoutProps) {
           <div className="border-t border-slate-200 px-6 py-4 text-xs text-slate-500">
             <div className="font-medium text-slate-700">Research Notice</div>
             <p className="mt-1 leading-relaxed">
-              Research decision-support prototype only. Not a diagnostic tool,
+              Decision-support prototype only. Not a diagnostic tool,
               prescribing system, or automated ordering platform.
             </p>
           </div>
@@ -131,7 +140,7 @@ export function AppLayout({ health }: AppLayoutProps) {
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-brand-700">
-                  Phase 2 — Core Project Scaffolding
+                  Demonstration Mode — Synthetic Data
                 </p>
                 <p className="text-sm text-slate-600">
                   Climate-informed pharmaceutical demand &amp; inventory support
@@ -139,12 +148,41 @@ export function AppLayout({ health }: AppLayoutProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs text-slate-600">
+                  Facility
+                  <select
+                    value={facilityId ?? ""}
+                    onChange={(e) => setFacilityId(Number(e.target.value))}
+                    disabled={facilitiesLoading || facilities.length === 0}
+                    className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800"
+                  >
+                    {facilities.length === 0 && <option value="">None</option>}
+                    {facilities.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({f.facility_code})
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600">
-                  Auth: {auth.isAuthenticated ? "Signed in" : "Prototype mode"}
+                  {auth.user ? `${auth.user.display_name} · ${auth.user.role.split("_").join(" ")}` : "Not signed in"}
                 </span>
+                {auth.user && (
+                  <button
+                    onClick={auth.logout}
+                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  >
+                    Sign out
+                  </button>
+                )}
                 <StatusPill tone={headerTone} label={headerStatusText} />
               </div>
             </div>
+            {facility && (
+              <p className="mx-auto mt-1 max-w-6xl text-xs text-slate-400">
+                {facility.facility_code} · {facility.district}, {facility.country}
+              </p>
+            )}
           </header>
 
           <main className="flex-1 px-6 py-8">

@@ -1,0 +1,4 @@
+id,timestamp,target_name,predictions,0.1,0.5,0.9
+facility_A_simulated,2025-01-01,target,122.94897,108.0936,122.94897,138.36499
+facility_A_simulated,2025-02-01,target,156.83743,142.20781,156.83743,172.2829
+facility_A_simulated,2025-03-01,target,183.72653,168.0683,183.72653,199.10855

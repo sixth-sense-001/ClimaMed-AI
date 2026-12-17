@@ -1,11 +1,20 @@
-export type AuthMode = "prototype_unauthenticated" | "authenticated";
+export type AuthMode =
+  | "prototype_unauthenticated"
+  | "demo"
+  | "authenticated";
+
+export interface DemoUser {
+  username: string;
+  role: string;
+  display_name: string;
+  facility_code?: string | null;
+}
 
 export interface AuthState {
   isAuthenticated: boolean;
   mode: AuthMode;
-  /**
-   * Placeholder hook for future token retrieval when authentication is
-   * introduced in a subsequent phase. Returns null in Phase 2.
-   */
+  user: DemoUser | null;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => void;
   getAccessToken: () => string | null;
 }

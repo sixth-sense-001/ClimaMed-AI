@@ -32,13 +32,25 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        # exc.errors() may embed non-serializable exception objects in 'ctx'
+        # (e.g. pydantic model_validator ValueErrors) — stringify them.
+        details = []
+        for err in exc.errors():
+            err = dict(err)
+            ctx = err.get("ctx")
+            if isinstance(ctx, dict):
+                err["ctx"] = {
+                    k: (str(v) if isinstance(v, BaseException) else v)
+                    for k, v in ctx.items()
+                }
+            details.append(err)
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
                 "error": {
                     "code": "validation_error",
                     "message": "Request validation failed.",
-                    "details": exc.errors(),
+                    "details": details,
                     "path": str(request.url.path),
                 }
             },
