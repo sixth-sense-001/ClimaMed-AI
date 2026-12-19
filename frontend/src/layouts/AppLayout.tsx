@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { InsightAssistant } from "../components/InsightAssistant";
 import { StatusPill } from "../components/StatusPill";
 import { useSimulation } from "../context/SimulationContext";
 import { useAuthContext } from "../hooks/useAuthContext";
@@ -192,6 +193,7 @@ export function AppLayout({ health }: AppLayoutProps) {
           </main>
         </div>
       </div>
+      <InsightAssistant />
     </div>
   );
 }

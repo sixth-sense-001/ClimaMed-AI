@@ -249,7 +249,7 @@ export function ReportsPage() {
                     const ka = runA.results.kpis;
                     const kb = runB.results.kpis;
                     const rows: [string, number][] = [
-                      ["Projected malaria cases", ka.total_projected_cases],
+                      ["Projected malaria cases (horizon total)", ka.total_projected_cases],
                       ["Estimated demand (mixed units)", ka.total_estimated_demand_units],
                       ["Current stock (units)", ka.current_total_stock_units],
                       ["Stock-out alerts", ka.stockout_alerts],
@@ -258,7 +258,7 @@ export function ReportsPage() {
                     ];
                     return rows.map(([label, a]) => {
                       const b =
-                        label === "Projected malaria cases" ? kb.total_projected_cases
+                        label.startsWith("Projected malaria cases") ? kb.total_projected_cases
                         : label.startsWith("Estimated demand") ? kb.total_estimated_demand_units
                         : label.startsWith("Current stock") ? kb.current_total_stock_units
                         : label.startsWith("Stock-out") ? kb.stockout_alerts
@@ -347,7 +347,7 @@ export function ReportsPage() {
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                ["Projected malaria cases", selected.results.kpis.total_projected_cases],
+                ["Projected malaria cases (horizon total)", selected.results.kpis.total_projected_cases],
                 ["Estimated medicine demand (units)", selected.results.kpis.total_estimated_demand_units],
                 ["Current simulated stock (units)", selected.results.kpis.current_total_stock_units],
                 ["Stock-out / expiry alerts", `${selected.results.kpis.stockout_alerts} / ${selected.results.kpis.expiry_alerts}`],

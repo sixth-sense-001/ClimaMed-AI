@@ -47,6 +47,13 @@ class Settings(BaseSettings):
 
     auth_enabled: bool = Field(default=False)
 
+    # Insight Assistant — optional OpenAI-compatible LLM endpoint.
+    # When unset, the assistant uses its deterministic rule-based explainer.
+    insight_llm_api_key: str | None = Field(default=None)
+    insight_llm_base_url: str = Field(default="https://api.openai.com/v1")
+    insight_llm_model: str = Field(default="gpt-4o-mini")
+    insight_llm_timeout_seconds: float = Field(default=20.0)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str]:

@@ -178,6 +178,10 @@ The frontend dev server runs at `http://localhost:5173` and connects to `VITE_AP
 | `DATABASE_URL` | `<backend>/climamed.db` (`sqlite:///...`) | SQLAlchemy database connection URL (`backend/.env.example` provides `sqlite:///./climamed.db`) |
 | `CORS_ORIGINS` | `'["http://localhost:5173","http://127.0.0.1:5173","http://localhost:4173","http://127.0.0.1:4173"]'` | Allowed frontend CORS origins for Vite dev (`5173`) and preview (`4173`) |
 | `AUTH_ENABLED` | `false` | Auth preparation toggle (disabled in Phase 2; `/api/v1/health` remains public) |
+| `INSIGHT_LLM_API_KEY` | unset | Optional OpenAI-compatible API key for the Insight Assistant (`POST /api/v1/insights/ask`). Backend-only; never exposed to the frontend. When unset, a deterministic rule-based explainer answers instead |
+| `INSIGHT_LLM_BASE_URL` | `"https://api.openai.com/v1"` | Base URL for the LLM chat-completions endpoint |
+| `INSIGHT_LLM_MODEL` | `"gpt-4o-mini"` | Model name sent to the LLM endpoint |
+| `INSIGHT_LLM_TIMEOUT_SECONDS` | `20.0` | LLM request timeout; on failure the assistant falls back to the rule-based explainer |
 
 ### Frontend (`frontend/.env.example`)
 

@@ -78,7 +78,7 @@ export function DashboardPage({ health }: DashboardPageProps) {
                 <StatCard
                   label="Projected malaria cases"
                   value={k.total_projected_cases.toLocaleString()}
-                  hint={`next ${res.horizon_months} month(s), simulated`}
+                  hint={`sum over next ${res.horizon_months} month(s), simulated`}
                 />
                 <StatCard
                   label="Est. medicine demand"

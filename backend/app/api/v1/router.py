@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     auth,
     catalog,
     health,
+    insights,
     inventory_api,
     observations_api,
     simulation,
@@ -18,3 +19,4 @@ api_router.include_router(catalog.router)
 api_router.include_router(inventory_api.router)
 api_router.include_router(observations_api.router)
 api_router.include_router(simulation.router)
+api_router.include_router(insights.router)
