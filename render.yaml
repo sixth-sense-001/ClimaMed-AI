@@ -1,0 +1,25 @@
+# Render blueprint — ClimaMed AI prototype (free tier).
+# Deploy the BACKEND only from this file's directory context (rootDir: backend).
+# The React frontend is deployed separately on Vercel.
+services:
+  - type: web
+    name: climamed-ai-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Ephemeral filesystem on free tier: migrations + idempotent demo seed
+    # run on every boot so the app self-heals after restarts/redeploys.
+    startCommand: alembic upgrade head && python scripts/seed_demo.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: AUTH_ENABLED
+        value: "false"
+      - key: CORS_ORIGINS
+        sync: false # set in dashboard to the Vercel origin, e.g. https://climamed-ai.vercel.app
+      # DATABASE_URL intentionally unset -> default backend/climamed.db (ephemeral).
+      # INSIGHT_LLM_* intentionally unset -> deterministic rule-based assistant.
