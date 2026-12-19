@@ -72,6 +72,15 @@ export function fetchRun(runId: number) {
   return apiRequest<SimulationRun>(`/simulation/runs/${runId}`);
 }
 
+/** Restore the demo baseline: clears regenerable runs for the facility and
+ * executes a fresh default-scenario run. Seed data is never modified. */
+export function resetDemoRun(facilityId: number, horizonMonths = 3) {
+  return apiRequest<SimulationRun>(
+    `/simulation/reset-demo?facility_id=${facilityId}&horizon_months=${horizonMonths}`,
+    { method: "POST" },
+  );
+}
+
 export function setRecommendationStatus(
   runId: number,
   recommendationId: string,

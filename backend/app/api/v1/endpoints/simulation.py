@@ -124,6 +124,19 @@ def latest_run(
     return runs[0]
 
 
+@router.post("/reset-demo", response_model=SimulationRunResponse)
+def reset_demo(
+    facility_id: int = Query(..., gt=0),
+    horizon_months: int = Query(default=3, ge=1, le=12),
+    db: Session = Depends(get_db),
+):
+    """Restore demo baseline: clear regenerable runs for the facility and
+    execute a fresh default-scenario run. Seed data is never modified."""
+    return simulation_service.reset_demo(
+        db, facility_id=facility_id, horizon_months=horizon_months
+    )
+
+
 @router.get("/runs/{run_id}", response_model=SimulationRunResponse)
 def get_run(run_id: int, db: Session = Depends(get_db)):
     return simulation_service.get_run(db, run_id)

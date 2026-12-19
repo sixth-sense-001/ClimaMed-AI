@@ -196,7 +196,11 @@ The application now includes the full connected simulation prototype:
 - **Domain API** — facilities, medicines, facility-medicine links, inventory batches, stock movements, deliveries, disease & climate observations, medicine consumptions.
 - **Simulation engine** — `P_next = P_prev × (1 + αR + βT + γH)` disease projection → `D_i = P × E_i × A_i × U_i` medicine demand (allocation shares prevent double-counting) → monthly FEFO inventory ledger with explicit conservation accounting → explainable recommendations.
 - **Frontend** — login, facility selection, dashboard, disease forecast, medicine demand, inventory, recommendations, reports (CSV/JSON export + scenario comparison), and the Simulation Control Centre.
-- **Demo auth** — fixed demo accounts (no real credentials): `pharmacist`, `store_manager`, `admin`, all with password `demo123`.
+- **Demo auth** — fixed demo accounts (no real credentials): `pharmacist`, `store_manager`, `admin`, `judge`, all with password `demo123`. The `judge` account (`facility_pharmacist` role, auto-assigned to facility `DEMO-FAC-01`) is intended for competition reviewers — the login page shows the credentials under **Judge Access Credentials**.
+- **Guided demo tour** — a welcome modal on first visit plus a restartable 7-step spotlight tour (header **? Tour** button) covering the dashboard, forecast, demand, inventory, recommendations and Insight Assistant.
+- **Prepared scenarios** — Simulation Control offers one-click illustrative presets (Baseline Planning, Increased Climate Pressure, Medicine Stockout Risk) that run through the standard engine with documented parameter overrides.
+- **Demo reset** — `POST /api/v1/simulation/reset-demo?facility_id=<id>` (or the **↺ Reset demo to baseline** button on Simulation Control) deletes regenerable simulation runs and unused custom scenarios for the facility, then executes a fresh baseline run. Seeded facility, medicine, batch and observation data is never modified.
+- **Dark mode** — light/dark toggle in the header (persisted per browser); all charts, tables and dialogs adapt.
 
 ### Fresh setup (required before first run)
 
@@ -217,9 +221,10 @@ Without seeding, the API works but the UI shows empty states — there is no fac
 
 1. `cd backend` → `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000`
 2. `cd frontend` → `npm.cmd run dev` → open `http://localhost:5173`
-3. Log in with `pharmacist` / `demo123`, select the demo facility.
-4. Dashboard shows the latest run; open **Simulation Control** to move sliders (e.g. rainfall multiplier), then **Run simulation**.
-5. Disease Forecast → Medicine Demand → Inventory → Recommendations → Reports all reflect the new run; Reports → *Scenario comparison* compares two saved runs side by side.
+3. Log in with `pharmacist` / `demo123` (or click **Judge Demo Access** for the reviewer account `judge` / `demo123`), select the demo facility.
+4. Dashboard shows the latest run; a guided tour is offered on first visit (restart anytime via **? Tour**). The header toggle switches dark mode.
+5. Open **Simulation Control** to move sliders (e.g. rainfall multiplier), run one of the prepared scenario presets, or **↺ Reset demo to baseline** to restore the seeded demo state, then **Run simulation**.
+6. Disease Forecast → Medicine Demand → Inventory → Recommendations → Reports all reflect the new run; Reports → *Scenario comparison* compares two saved runs side by side.
 
 ---
 

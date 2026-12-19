@@ -336,6 +336,31 @@ def main() -> None:
             print("created consumption records")
 
         db.commit()
+
+        # --- Baseline simulation run (idempotent) ---
+        # Judges and demo users should land on populated dashboards, so the
+        # seed guarantees one default-scenario run exists. Existing runs are
+        # never touched.
+        from app.models.simulation import SimulationRun
+        from app.services.simulation import execute_run
+
+        existing_run = db.scalars(
+            select(SimulationRun).where(
+                SimulationRun.facility_id == facility.id
+            )
+        ).first()
+        if existing_run is None:
+            run = execute_run(
+                db,
+                facility_id=facility.id,
+                scenario_id=None,
+                params_override=None,
+                horizon_months=3,
+            )
+            print(f"created baseline simulation run {run.id}")
+        else:
+            print(f"simulation run already exists ({existing_run.id}) — keeping it")
+
         print("SEED COMPLETE")
     except Exception:
         db.rollback()

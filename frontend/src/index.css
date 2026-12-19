@@ -1,3 +1,106 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+ * Dark theme — token-level remap of the utility palette.
+ * The `dark` class is set on <html> by ThemeContext. These rules deliberately
+ * target the exact utility classes used across the app so every surface,
+ * table, input, banner and dialog adapts coherently. Series/status hues
+ * (brand teal, amber, rose, emerald) keep their meaning in both themes.
+ * ------------------------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+}
+
+/* Surfaces */
+.dark .bg-white { background-color: #0f172a; }
+.dark .bg-slate-50 { background-color: #020617; }
+.dark .bg-slate-100 { background-color: #1e293b; }
+.dark .hover\:bg-slate-50:hover { background-color: #1e293b; }
+.dark .hover\:bg-slate-100:hover { background-color: #334155; }
+.dark .bg-slate-200 { background-color: #334155; }
+.dark .bg-slate-400 { background-color: #64748b; }
+/* Opacity-suffixed surface variants used on inset panels/cards */
+.dark .bg-slate-50\/60,
+.dark .bg-slate-50\/70 { background-color: #1e293b; }
+.dark .bg-amber-50\/70 { background-color: #451a03; }
+.dark .text-amber-900\/90 { color: #fde68a; }
+.dark .text-brand-600 { color: #2dd4bf; }
+.dark .sm\:border-slate-200 { border-color: #334155; }
+.dark .disabled\:bg-slate-50:disabled { background-color: #1e293b; }
+.dark .bg-slate-900\/30 { background-color: rgb(0 0 0 / 0.55); }
+
+/* Text */
+.dark .text-slate-900 { color: #f1f5f9; }
+.dark .text-slate-800 { color: #e2e8f0; }
+.dark .text-slate-700 { color: #cbd5e1; }
+.dark .text-slate-600 { color: #94a3b8; }
+.dark .text-slate-500 { color: #94a3b8; }
+.dark .text-slate-400 { color: #64748b; }
+
+/* Borders, dividers, rings */
+.dark .border-slate-100 { border-color: #1e293b; }
+.dark .border-slate-200 { border-color: #334155; }
+.dark .border-slate-300 { border-color: #475569; }
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #334155; }
+.dark .ring-slate-200 { --tw-ring-color: #334155; }
+
+/* Brand accents on dark surfaces */
+.dark .bg-brand-50 { background-color: #042f2e; }
+.dark .hover\:bg-brand-50:hover { background-color: #042f2e; }
+.dark .text-brand-700 { color: #5eead4; }
+.dark .text-brand-900 { color: #99f6e4; }
+.dark .hover\:text-brand-700:hover { color: #99f6e4; }
+.dark .border-brand-300 { border-color: #0d9488; }
+
+/* Amber warning/info surfaces */
+.dark .bg-amber-50 { background-color: #451a03; }
+.dark .bg-amber-100 { background-color: #78350f; }
+.dark .text-amber-900 { color: #fde68a; }
+.dark .text-amber-800 { color: #fcd34d; }
+.dark .text-amber-700 { color: #fbbf24; }
+.dark .border-amber-200 { border-color: #92400e; }
+.dark .border-amber-300 { border-color: #b45309; }
+
+/* Rose error/danger surfaces */
+.dark .bg-rose-50 { background-color: #4c0519; }
+.dark .text-rose-800 { color: #fecdd3; }
+.dark .text-rose-700 { color: #fda4af; }
+.dark .text-rose-600 { color: #fb7185; }
+.dark .border-rose-200 { border-color: #9f1239; }
+.dark .border-rose-300 { border-color: #be123c; }
+.dark .hover\:bg-rose-50:hover { background-color: #4c0519; }
+
+/* Emerald success surfaces */
+.dark .bg-emerald-50 { background-color: #022c22; }
+.dark .text-emerald-800 { color: #a7f3d0; }
+.dark .text-emerald-700 { color: #6ee7b7; }
+.dark .text-emerald-600 { color: #34d399; }
+.dark .border-emerald-200 { border-color: #065f46; }
+
+/* Explicit dark:text-* opt-outs used on preset descriptions */
+.dark .dark\:text-slate-200 { color: #e2e8f0; }
+
+/* Teal badge (upcoming modules) */
+.dark .bg-teal-50 { background-color: #042f2e; }
+.dark .border-teal-200 { border-color: #0d9488; }
+.dark .text-teal-800 { color: #99f6e4; }
+
+/* Form controls inherit dark surfaces */
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748b;
+}
+.dark input:disabled,
+.dark select:disabled {
+  background-color: #1e293b;
+  color: #64748b;
+}

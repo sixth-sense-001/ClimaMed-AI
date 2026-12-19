@@ -1,8 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { InsightAssistant } from "../components/InsightAssistant";
+import { GuidedTour } from "../components/GuidedTour";
 import { StatusPill } from "../components/StatusPill";
+import { useGuidedTour } from "../context/TourContext";
 import { useSimulation } from "../context/SimulationContext";
 import { useAuthContext } from "../hooks/useAuthContext";
+import { useTheme } from "../context/ThemeContext";
 import type { UseHealthStatusResult } from "../hooks/useHealthStatus";
 import type { NavItem } from "../types/navigation";
 
@@ -10,43 +13,36 @@ const NAV_ITEMS: NavItem[] = [
   {
     path: "/",
     label: "Dashboard",
-    phaseLabel: "Demo",
     description: "KPIs, trends and inventory risk overview",
   },
   {
     path: "/disease-forecast",
     label: "Disease Forecast",
-    phaseLabel: "Demo",
     description: "Climate-informed malaria case projections",
   },
   {
     path: "/medicine-demand",
     label: "Medicine Demand",
-    phaseLabel: "Demo",
     description: "Disease-informed ACT demand estimates",
   },
   {
     path: "/inventory",
     label: "Inventory",
-    phaseLabel: "Demo",
     description: "Batches, FEFO projection & stock-outs",
   },
   {
     path: "/recommendations",
     label: "Recommendations",
-    phaseLabel: "Demo",
     description: "Explainable human-review advisories",
   },
   {
     path: "/reports",
     label: "Reports",
-    phaseLabel: "Demo",
     description: "Forecast, demand, inventory & rec reports",
   },
   {
     path: "/simulation",
     label: "Simulation Control",
-    phaseLabel: "Demo",
     description: "Scenario inputs & parameter overrides",
   },
 ];
@@ -57,6 +53,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ health }: AppLayoutProps) {
   const auth = useAuthContext();
+  const { theme, toggleTheme } = useTheme();
+  const { startTour } = useGuidedTour();
   const { facilities, facilityId, setFacilityId, facility, facilitiesLoading } =
     useSimulation();
 
@@ -91,7 +89,7 @@ export function AppLayout({ health }: AppLayoutProps) {
                   ClimaMed AI
                 </div>
                 <div className="text-xs text-slate-500">
-                  Simulation Prototype · Demo Mode
+                  Climate & Pharmaceutical Supply Intelligence
                 </div>
               </div>
             </div>
@@ -114,9 +112,6 @@ export function AppLayout({ health }: AppLayoutProps) {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium">{item.label}</span>
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
-                        {item.phaseLabel}
-                      </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {item.description}
@@ -141,10 +136,10 @@ export function AppLayout({ health }: AppLayoutProps) {
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-brand-700">
-                  Demonstration Mode — Synthetic Data
+                  Climate-Informed Medicine Demand Forecasting
                 </p>
                 <p className="text-sm text-slate-600">
-                  Climate-informed pharmaceutical demand &amp; inventory support
+                  Pharmaceutical supply chain intelligence for facility planners
                 </p>
               </div>
 
@@ -176,6 +171,22 @@ export function AppLayout({ health }: AppLayoutProps) {
                     Sign out
                   </button>
                 )}
+                <button
+                  onClick={startTour}
+                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  aria-label="Restart guided tour"
+                  title="Restart guided tour"
+                >
+                  ? Tour
+                </button>
+                <button
+                  onClick={toggleTheme}
+                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                  title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                >
+                  {theme === "dark" ? "☀ Light" : "☾ Dark"}
+                </button>
                 <StatusPill tone={headerTone} label={headerStatusText} />
               </div>
             </div>
@@ -194,6 +205,7 @@ export function AppLayout({ health }: AppLayoutProps) {
         </div>
       </div>
       <InsightAssistant />
+      <GuidedTour />
     </div>
   );
 }

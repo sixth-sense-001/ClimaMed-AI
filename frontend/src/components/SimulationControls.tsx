@@ -152,7 +152,7 @@ export function SimulationControls({ compact = false }: SimulationControlsProps)
     try {
       await createScenario({
         name: saveName.trim(),
-        description: "Saved from Simulation Control Centre (demo).",
+        description: "Saved from Simulation Control Centre.",
         params: buildOverrides as SimulationParams,
       });
       setSaveMsg(`Scenario "${saveName.trim()}" saved.`);

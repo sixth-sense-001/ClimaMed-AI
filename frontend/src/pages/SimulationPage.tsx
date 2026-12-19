@@ -1,15 +1,68 @@
+import { useState } from "react";
 import { DemoModeBanner } from "../components/DemoModeBanner";
 import { PageHeader } from "../components/PageHeader";
+import { ScenarioPresets } from "../components/ScenarioPresets";
 import { SimulationControls } from "../components/SimulationControls";
+import { useSimulation } from "../context/SimulationContext";
 
 export function SimulationPage() {
+  const { resetDemo, runLoading, facility } = useSimulation();
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
+
+  const handleReset = async () => {
+    if (
+      !window.confirm(
+        "Reset the demo workspace? This deletes all saved simulation runs and custom scenarios for the selected facility, then runs a fresh baseline simulation. Seeded facility, inventory and observation data is not affected.",
+      )
+    ) {
+      return;
+    }
+    setResetting(true);
+    setResetMsg(null);
+    const fresh = await resetDemo();
+    setResetMsg(
+      fresh
+        ? `Reset complete — new baseline run #${fresh.id} is now selected.`
+        : "Reset failed — see the error message above the controls.",
+    );
+    setResetting(false);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Simulation Control Centre"
         subtitle="Adjust climate, disease, demand and inventory assumptions — every run recalculates the full workflow"
+        actions={
+          <button
+            type="button"
+            onClick={() => void handleReset()}
+            disabled={runLoading || resetting}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
+            title="Delete saved runs and custom scenarios for this facility, then re-run the baseline"
+          >
+            {resetting ? "Resetting…" : "↺ Reset to baseline"}
+          </button>
+        }
       />
       <DemoModeBanner />
+      {resetMsg && (
+        <p className="rounded-lg border border-brand-300 bg-brand-50 px-4 py-2 text-sm text-brand-900">
+          {resetMsg}
+        </p>
+      )}
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-2 text-sm font-semibold text-slate-800">Prepared scenarios</h2>
+        <p className="mb-4 text-xs text-slate-500">
+          One-click illustrative scenarios for {facility?.name ?? "the selected facility"}.
+          Each executes a new persisted run through the standard engine — your
+          previous runs remain in Reports history, and “Baseline Planning”
+          always returns to the default configuration.
+        </p>
+        <ScenarioPresets />
+      </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-2 text-sm font-semibold text-slate-800">Scenario controls</h2>

@@ -973,6 +973,45 @@ def get_run(db: Session, run_id: int) -> SimulationRun:
     return get_or_404(db, SimulationRun, run_id, "SimulationRun")
 
 
+def reset_demo(db: Session, facility_id: int, horizon_months: int = 3) -> SimulationRun:
+    """Restore the demonstration baseline for a facility.
+
+    Deletes all persisted simulation runs for the facility plus any
+    non-default scenarios left without runs, then executes a fresh run on the
+    default scenario. Seeded facility, medicine, inventory, batch and
+    observation data is never modified, so the demo can always be restored.
+    """
+    facility = get_or_404(db, Facility, facility_id, "Facility")
+
+    for run in db.scalars(
+        select(SimulationRun).where(SimulationRun.facility_id == facility_id)
+    ):
+        db.delete(run)
+    db.flush()
+
+    for scenario in db.scalars(
+        select(SimulationScenario).where(
+            SimulationScenario.is_default.is_(False)
+        )
+    ):
+        still_used = db.scalar(
+            select(SimulationRun.id)
+            .where(SimulationRun.scenario_id == scenario.id)
+            .limit(1)
+        )
+        if still_used is None:
+            db.delete(scenario)
+    db.commit()
+
+    return execute_run(
+        db,
+        facility_id=facility.id,
+        scenario_id=None,
+        params_override=None,
+        horizon_months=horizon_months,
+    )
+
+
 def update_recommendation_status(
     db: Session, run_id: int, recommendation_id: str, status: str
 ) -> SimulationRun:

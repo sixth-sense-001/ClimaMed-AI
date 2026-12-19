@@ -17,6 +17,7 @@ import { SimulationGate } from "../components/SimulationGate";
 import { StatCard } from "../components/StatCard";
 import { StatusPill } from "../components/StatusPill";
 import { useSimulation } from "../context/SimulationContext";
+import { useChartTheme } from "../theme/chartTheme";
 import type { UseHealthStatusResult } from "../hooks/useHealthStatus";
 import type { SimulationRun } from "../types/domain";
 
@@ -50,6 +51,7 @@ interface DashboardPageProps {
 
 export function DashboardPage({ health }: DashboardPageProps) {
   const { run, runLoading } = useSimulation();
+  const chart = useChartTheme();
   const diseaseSeries = useMemo(
     () => (run ? buildDiseaseSeries(run) : []),
     [run],
@@ -78,7 +80,7 @@ export function DashboardPage({ health }: DashboardPageProps) {
                 <StatCard
                   label="Projected malaria cases"
                   value={k.total_projected_cases.toLocaleString()}
-                  hint={`sum over next ${res.horizon_months} month(s), simulated`}
+                  hint={`sum over next ${res.horizon_months} month(s)`}
                 />
                 <StatCard
                   label="Est. medicine demand"
@@ -86,7 +88,7 @@ export function DashboardPage({ health }: DashboardPageProps) {
                   hint="D = cases × eligibility × share × units/course"
                 />
                 <StatCard
-                  label="Current simulated stock"
+                  label="Current stock"
                   value={`${k.current_total_stock_units.toLocaleString()} units`}
                   hint="across all batches (FEFO)"
                 />
@@ -99,10 +101,10 @@ export function DashboardPage({ health }: DashboardPageProps) {
               </div>
 
               <div className="grid gap-6 lg:grid-cols-3">
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+                <section data-tour="dashboard-chart" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-slate-800">
-                      Malaria cases — observed vs projected (simulated)
+                      Malaria cases — observed vs projected
                     </h2>
                     <Link to="/disease-forecast" className="text-xs font-medium text-brand-700 hover:underline">
                       Details →
@@ -111,14 +113,14 @@ export function DashboardPage({ health }: DashboardPageProps) {
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={diseaseSeries} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} width={40} />
-                        <Tooltip />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: chart.tick }} />
+                        <YAxis tick={{ fontSize: 11, fill: chart.tick }} width={40} />
+                        <Tooltip {...chart.tooltip} />
                         <Area dataKey="upper" stroke="none" fill="#f59e0b" fillOpacity={0.15} name="upper bound" />
-                        <Area dataKey="lower" stroke="none" fill="#fff" fillOpacity={1} name="lower bound" />
-                        <Line type="monotone" dataKey="observed" stroke="#0f766e" strokeWidth={2} dot={false} name="observed (sim)" connectNulls={false} />
-                        <Line type="monotone" dataKey="projected" stroke="#dc2626" strokeWidth={2} strokeDasharray="6 4" dot={false} name="projected (sim)" connectNulls={false} />
+                        <Area dataKey="lower" stroke="none" fill={chart.surface} fillOpacity={1} name="lower bound" />
+                        <Line type="monotone" dataKey="observed" stroke="#0f766e" strokeWidth={2} dot={false} name="Observed" connectNulls={false} />
+                        <Line type="monotone" dataKey="projected" stroke="#dc2626" strokeWidth={2} strokeDasharray="6 4" dot={false} name="Projected" connectNulls={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>

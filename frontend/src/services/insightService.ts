@@ -8,13 +8,17 @@ export interface InsightAskResponse {
   answer: string;
 }
 
-export function askInsight(payload: {
-  run_id: number;
-  question: string;
-  compare_run_id?: number | null;
-}) {
+export function askInsight(
+  payload: {
+    run_id: number;
+    question: string;
+    compare_run_id?: number | null;
+  },
+  signal?: AbortSignal,
+) {
   return apiRequest<InsightAskResponse>("/insights/ask", {
     method: "POST",
     body: payload,
+    signal,
   });
 }

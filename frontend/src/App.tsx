@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { SimulationProvider } from "./context/SimulationContext";
+import { ThemeProvider } from "./context/ThemeContext";
+import { TourProvider } from "./context/TourContext";
 import { AuthProvider } from "./hooks/useAuthContext";
 import { useAuthContext } from "./hooks/useAuthContext";
 import { useHealthStatus } from "./hooks/useHealthStatus";
@@ -55,9 +57,13 @@ function AppRoutes() {
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <TourProvider>
+            <AppRoutes />
+          </TourProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </AuthProvider>
   );
 }

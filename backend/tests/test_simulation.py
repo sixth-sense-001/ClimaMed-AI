@@ -572,3 +572,59 @@ def test_recommendations_explainability_fields(client, seeded_db):
     # Stock-out warnings are separated from replenishment actions.
     if "STOCKOUT_WARNING" in types:
         assert "REPLENISH" in types
+
+
+# ---------------------------------------------------------------------------
+# Demo reset & judge account
+# ---------------------------------------------------------------------------
+
+def test_reset_demo_restores_baseline(client, seeded_db):
+    """Reset deletes regenerable runs/custom scenarios, keeps seed data, and
+    returns a fresh default-scenario run."""
+    _run(client, seeded_db.id)
+    client.post("/api/v1/simulation/scenarios", json={
+        "name": "Judge custom", "is_default": False, "params": {},
+    })
+
+    resp = client.post(
+        f"/api/v1/simulation/reset-demo?facility_id={seeded_db.id}&horizon_months=2"
+    )
+    assert resp.status_code == 200, resp.text
+    fresh = resp.json()
+    assert fresh["horizon_months"] == 2
+    assert fresh["results"]["is_simulated"] is True
+
+    runs = client.get(
+        f"/api/v1/simulation/runs?facility_id={seeded_db.id}&limit=50"
+    ).json()
+    assert [r["id"] for r in runs] == [fresh["id"]]
+
+    scenarios = client.get("/api/v1/simulation/scenarios?limit=100").json()["items"]
+    names = {s["name"] for s in scenarios}
+    assert "Judge custom" not in names
+    assert any(s["is_default"] for s in scenarios)
+
+    # Seeded domain data untouched.
+    meds = client.get(
+        f"/api/v1/facility-medicines?facility_id={seeded_db.id}&limit=50"
+    )
+    assert meds.status_code == 200
+    assert meds.json()["total"] >= 1
+
+
+def test_reset_demo_unknown_facility_404(client, seeded_db):
+    resp = client.post("/api/v1/simulation/reset-demo?facility_id=99999")
+    assert resp.status_code == 404
+
+
+def test_judge_demo_login(client):
+    resp = client.post(
+        "/api/v1/auth/login",
+        json={"username": "judge", "password": "demo123"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["user"]["role"] == "facility_pharmacist"
+    assert body["user"]["facility_code"] == "DEMO-FAC-01"
+    accounts = client.get("/api/v1/auth/demo-accounts").json()
+    assert any(a["username"] == "judge" for a in accounts)

@@ -15,6 +15,7 @@ import { DemoModeBanner } from "../components/DemoModeBanner";
 import { PageHeader } from "../components/PageHeader";
 import { SimulationGate } from "../components/SimulationGate";
 import { StatusPill } from "../components/StatusPill";
+import { useChartTheme } from "../theme/chartTheme";
 import type { InventorySeries, SimulationRun } from "../types/domain";
 
 function monthLabel(iso: string): string {
@@ -25,6 +26,7 @@ function monthLabel(iso: string): string {
 }
 
 function ProjectionChart({ inv }: { inv: InventorySeries }) {
+  const chart = useChartTheme();
   const data = useMemo(
     () =>
       inv.monthly_projection.map((m) => ({
@@ -36,18 +38,28 @@ function ProjectionChart({ inv }: { inv: InventorySeries }) {
       })),
     [inv],
   );
+  const sparse = data.length <= 2;
+  const dot = (color: string) =>
+    sparse ? { r: 5, fill: color, stroke: color, strokeWidth: 1 } : false;
+  if (data.length === 0) {
+    return (
+      <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-400">
+        No projection data available for this run.
+      </div>
+    );
+  }
   return (
     <div className="h-60">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} width={45} />
-          <Tooltip />
+          <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+          <XAxis dataKey="month" tick={{ fontSize: 11, fill: chart.tick }} />
+          <YAxis tick={{ fontSize: 11, fill: chart.tick }} width={45} />
+          <Tooltip {...chart.tooltip} />
           <Legend />
-          <Line type="monotone" dataKey="end_stock" stroke="#0f766e" strokeWidth={2} name="End-of-month stock" dot={false} />
-          <Line type="monotone" dataKey="demand" stroke="#b45309" strokeWidth={2} strokeDasharray="5 4" name="Demand" dot={false} />
-          <Line type="monotone" dataKey="unmet" stroke="#dc2626" strokeWidth={2} name="Unmet demand" dot={false} />
+          <Line type="monotone" dataKey="end_stock" stroke="#0f766e" strokeWidth={2} name="End-of-month stock" dot={dot("#0f766e")} />
+          <Line type="monotone" dataKey="demand" stroke="#b45309" strokeWidth={2} strokeDasharray="5 4" name="Demand" dot={dot("#b45309")} />
+          <Line type="monotone" dataKey="unmet" stroke="#dc2626" strokeWidth={2} name="Unmet demand" dot={dot("#dc2626")} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -55,6 +67,7 @@ function ProjectionChart({ inv }: { inv: InventorySeries }) {
 }
 
 function DemandChart({ run }: { run: SimulationRun }) {
+  const chart = useChartTheme();
   const data = useMemo(() => {
     const byMonth = new Map<string, Record<string, number | string>>();
     for (const d of run.results.demand.per_medicine) {
@@ -70,14 +83,21 @@ function DemandChart({ run }: { run: SimulationRun }) {
   }, [run]);
   const codes = run.results.demand.per_medicine.map((d) => d.product_code);
   const colors = ["#0f766e", "#7c3aed"];
+  if (data.length === 0 || codes.length === 0) {
+    return (
+      <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-400">
+        No demand data available for this run.
+      </div>
+    );
+  }
   return (
     <div className="h-56">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} width={45} />
-          <Tooltip />
+          <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+          <XAxis dataKey="month" tick={{ fontSize: 11, fill: chart.tick }} />
+          <YAxis tick={{ fontSize: 11, fill: chart.tick }} width={45} />
+          <Tooltip {...chart.tooltip} />
           <Legend />
           {codes.map((c, i) => (
             <Bar key={c} dataKey={c} name={c} fill={colors[i % colors.length]} radius={[3, 3, 0, 0]} />
@@ -93,14 +113,14 @@ export function InventoryPage() {
     <div className="space-y-6">
       <PageHeader
         title="Inventory Management"
-        subtitle="Stock, batches (FEFO), deliveries and projected stock levels — all simulated"
+        subtitle="Stock, batches (FEFO), deliveries and projected stock levels"
       />
       <DemoModeBanner />
       <SimulationGate>
         {(run) => (
           <>
             {run.results.inventory.map((inv) => (
-              <section key={inv.facility_medicine_id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section key={inv.facility_medicine_id} data-tour="inventory-card" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-800">
@@ -225,7 +245,7 @@ export function InventoryPage() {
             ))}
 
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="mb-3 text-sm font-semibold text-slate-800">Demand per medicine (simulated)</h2>
+              <h2 className="mb-3 text-sm font-semibold text-slate-800">Demand per medicine</h2>
               <DemandChart run={run} />
             </section>
           </>

@@ -45,6 +45,12 @@ DEMO_USERS: dict[str, dict[str, Any]] = {
         "display_name": "Demo Administrator",
         "facility_code": None,
     },
+    "judge": {
+        "password": "demo123",
+        "role": "facility_pharmacist",
+        "display_name": "Judge Demo Reviewer",
+        "facility_code": "DEMO-FAC-01",
+    },
 }
 
 _TOKEN_TTL_SECONDS = 12 * 60 * 60
@@ -122,6 +128,7 @@ def get_auth_context(
                     "username": claims["sub"],
                     "role": claims["role"],
                     "display_name": claims["name"],
+                    "facility_code": DEMO_USERS[claims["sub"]].get("facility_code"),
                 },
             )
         raise HTTPException(

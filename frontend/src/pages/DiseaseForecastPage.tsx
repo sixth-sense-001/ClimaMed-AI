@@ -13,6 +13,7 @@ import {
 import { DemoModeBanner } from "../components/DemoModeBanner";
 import { PageHeader } from "../components/PageHeader";
 import { SimulationGate } from "../components/SimulationGate";
+import { useChartTheme } from "../theme/chartTheme";
 import { useSimulation } from "../context/SimulationContext";
 import { fetchClimateObservations } from "../services/domainService";
 import type {
@@ -29,6 +30,7 @@ function monthLabel(iso: string): string {
 }
 
 function DiseaseChart({ run }: { run: SimulationRun }) {
+  const chart = useChartTheme();
   const data = useMemo(() => {
     const hist = run.results.disease_history_monthly.map((h) => ({
       month: monthLabel(h.month),
@@ -50,15 +52,15 @@ function DiseaseChart({ run }: { run: SimulationRun }) {
     <div className="h-80">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} width={45} />
-          <Tooltip />
+          <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+          <XAxis dataKey="month" tick={{ fontSize: 11, fill: chart.tick }} />
+          <YAxis tick={{ fontSize: 11, fill: chart.tick }} width={45} />
+          <Tooltip {...chart.tooltip} />
           <Legend />
-          <Area dataKey="upper" stroke="none" fill="#f59e0b" fillOpacity={0.15} name="upper bound (sim)" />
-          <Area dataKey="lower" stroke="none" fill="#ffffff" name=" " />
-          <Line type="monotone" dataKey="observed" stroke="#0f766e" strokeWidth={2} dot={false} name="Observed cases (sim)" connectNulls={false} />
-          <Line type="monotone" dataKey="projected" stroke="#dc2626" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} name="Projected cases (sim)" connectNulls={false} />
+          <Area dataKey="upper" stroke="none" fill="#f59e0b" fillOpacity={0.15} name="upper bound" />
+          <Area dataKey="lower" stroke="none" fill={chart.surface} name=" " />
+          <Line type="monotone" dataKey="observed" stroke="#0f766e" strokeWidth={2} dot={false} name="Observed cases" connectNulls={false} />
+          <Line type="monotone" dataKey="projected" stroke="#dc2626" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} name="Projected cases" connectNulls={false} />
         </ComposedChart>
       </ResponsiveContainer>
       <p className="mt-1 text-right text-[11px] text-slate-400">
@@ -115,6 +117,7 @@ function useClimateHistory(facilityId: number | null) {
 }
 
 function ClimateChart({ run }: { run: SimulationRun }) {
+  const chart = useChartTheme();
   const { facilityId } = useSimulation();
   const history = useClimateHistory(facilityId);
 
@@ -146,10 +149,10 @@ function ClimateChart({ run }: { run: SimulationRun }) {
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data} margin={{ left: 0, right: 4, top: 4, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 9 }} interval="preserveStartEnd" />
-                <YAxis tick={{ fontSize: 9 }} width={32} />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                <XAxis dataKey="month" tick={{ fontSize: 9, fill: chart.tick }} interval="preserveStartEnd" />
+                <YAxis tick={{ fontSize: 9, fill: chart.tick }} width={32} />
+                <Tooltip {...chart.tooltip} />
                 <Line type="monotone" dataKey={m.key} stroke={m.color} strokeWidth={2} dot={false} connectNulls={false} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -157,7 +160,7 @@ function ClimateChart({ run }: { run: SimulationRun }) {
         </div>
       ))}
       <p className="text-xs text-slate-400 lg:col-span-3">
-        Solid = observed (simulated) climate records · tail = scenario climate
+        Solid = observed climate records · tail = scenario climate
         projection. Projection months are generated from baseline + scenario
         drivers — they are not observed data.
       </p>
@@ -211,7 +214,7 @@ export function DiseaseForecastPage() {
     <div className="space-y-6">
       <PageHeader
         title="Disease Forecast"
-        subtitle="Simulated monthly malaria case observations and illustrative projections"
+        subtitle="Monthly malaria case observations and illustrative projections"
       />
       <DemoModeBanner />
       <SimulationGate>
@@ -219,13 +222,13 @@ export function DiseaseForecastPage() {
           const p = run.results.parameters;
           return (
             <>
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section data-tour="forecast-chart" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 className="mb-1 text-sm font-semibold text-slate-800">
                   Historical vs projected cases
                 </h2>
                 <p className="mb-4 text-xs text-slate-500">
-                  Solid line = observed (simulated) history · dashed = projected
-                  (simulated). Baseline cases used: {run.results.derived_baselines.baseline_cases}.
+                  Solid line = observed history · dashed = projected.
+                  Baseline cases used: {run.results.derived_baselines.baseline_cases}.
                 </p>
                 <DiseaseChart run={run} />
               </section>

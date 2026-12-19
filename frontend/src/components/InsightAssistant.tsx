@@ -22,6 +22,20 @@ const SUGGESTED_QUESTIONS = [
 
 const COMPARE_QUESTION = "Compare this run with the baseline";
 
+/** Honest status lines — the answer itself comes from the deterministic
+ * rule-based explainer or the configured LLM; this is presentation only. */
+const STATUS_LINES = [
+  "Reviewing selected simulation…",
+  "Checking forecast and inventory indicators…",
+  "Preparing explanation…",
+];
+
+const MIN_THINKING_MS = 800;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 function pickBaselineRun(
   runs: SimulationRun[],
   currentId: number,
@@ -38,53 +52,122 @@ export function InsightAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [statusIdx, setStatusIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const sendingRef = useRef(false);
+  const requestSeq = useRef(0);
+  const runIdRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
 
   // Chat history is session-scoped: reset whenever the selected run changes
   // so answers can never be mistaken as belonging to a different run.
   const runId = run?.id ?? null;
+  runIdRef.current = runId;
   useEffect(() => {
     setMessages([]);
     setError(null);
+    // Invalidate any in-flight answer for the previous run.
+    requestSeq.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    sendingRef.current = false;
+    setSending(false);
   }, [runId]);
+
+  // Abort in-flight requests on unmount.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  // Rotate the thinking status text while a request is in flight.
+  useEffect(() => {
+    if (!sending) {
+      setStatusIdx(0);
+      return;
+    }
+    const id = window.setInterval(
+      () => setStatusIdx((i) => (i + 1) % STATUS_LINES.length),
+      1100,
+    );
+    return () => window.clearInterval(id);
+  }, [sending]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages, sending]);
+  }, [messages, sending, statusIdx]);
 
   const send = useCallback(
     async (question: string) => {
       const q = question.trim();
-      if (!q || sending || run === null) return;
+      if (!q || sendingRef.current || run === null) return;
+      const runIdAtSend = run.id;
+      const seq = ++requestSeq.current;
+      sendingRef.current = true;
       setSending(true);
+      setStatusIdx(0);
       setError(null);
       setInput("");
       setMessages((m) => [...m, { role: "user", content: q }]);
+      const controller = new AbortController();
+      abortRef.current?.abort();
+      abortRef.current = controller;
+      const started = Date.now();
       try {
         let compareRunId: number | null = null;
         if (q === COMPARE_QUESTION && facilityId !== null) {
           const runs = await fetchRuns(facilityId, 20).catch(() => [] as SimulationRun[]);
           compareRunId = pickBaselineRun(runs, run.id);
         }
-        const res = await askInsight({
-          run_id: run.id,
-          question: q,
-          compare_run_id: compareRunId,
-        });
+        const res = await askInsight(
+          {
+            run_id: run.id,
+            question: q,
+            compare_run_id: compareRunId,
+          },
+          controller.signal,
+        );
+        // Bounded presentation delay so the thinking state is visible even
+        // for fast rule-based answers. Errors skip this delay entirely.
+        const remaining = MIN_THINKING_MS - (Date.now() - started);
+        if (remaining > 0) await sleep(remaining);
+        // Stale-response guard: drop the answer if the run changed or a newer
+        // request superseded this one while we were waiting.
+        if (
+          !mountedRef.current ||
+          requestSeq.current !== seq ||
+          runIdRef.current !== runIdAtSend
+        ) {
+          return;
+        }
         setMessages((m) => [
           ...m,
           { role: "assistant", content: res.answer, mode: res.mode },
         ]);
       } catch {
+        if (
+          !mountedRef.current ||
+          requestSeq.current !== seq ||
+          runIdRef.current !== runIdAtSend
+        ) {
+          return;
+        }
         setError(
           "The assistant could not answer right now. The dashboard data is unaffected — try again.",
         );
       } finally {
-        setSending(false);
+        if (requestSeq.current === seq) {
+          sendingRef.current = false;
+          if (mountedRef.current) setSending(false);
+        }
       }
     },
-    [sending, run, facilityId],
+    [run, facilityId],
   );
 
   const runLabel = run
@@ -95,6 +178,7 @@ export function InsightAssistant() {
     <>
       {!open && (
         <button
+          data-tour="assistant-button"
           onClick={() => setOpen(true)}
           className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-brand-700"
           aria-label="Open Insight Assistant"
@@ -169,7 +253,8 @@ export function InsightAssistant() {
               ))}
               {sending && (
                 <div className="mr-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">
-                  Thinking…
+                  <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-brand-600 align-middle" />
+                  {STATUS_LINES[statusIdx]}
                 </div>
               )}
             </div>

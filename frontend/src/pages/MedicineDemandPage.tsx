@@ -12,6 +12,7 @@ import {
 import { DemoModeBanner } from "../components/DemoModeBanner";
 import { PageHeader } from "../components/PageHeader";
 import { SimulationGate } from "../components/SimulationGate";
+import { useChartTheme } from "../theme/chartTheme";
 import type { SimulationRun } from "../types/domain";
 
 function monthLabel(iso: string): string {
@@ -22,6 +23,7 @@ function monthLabel(iso: string): string {
 }
 
 function DemandChart({ run }: { run: SimulationRun }) {
+  const chart = useChartTheme();
   const { data, codes, colors } = useMemo(() => {
     const byMonth = new Map<string, Record<string, number | string>>();
     for (const t of run.results.demand.totals) {
@@ -50,10 +52,10 @@ function DemandChart({ run }: { run: SimulationRun }) {
     <div className="h-72">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} width={45} />
-          <Tooltip />
+          <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+          <XAxis dataKey="month" tick={{ fontSize: 11, fill: chart.tick }} />
+          <YAxis tick={{ fontSize: 11, fill: chart.tick }} width={45} />
+          <Tooltip {...chart.tooltip} />
           <Legend />
           {codes.map((c, i) => (
             <Bar key={c} dataKey={c} name={`${c} units`} fill={colors[i % colors.length]} radius={[3, 3, 0, 0]} />
@@ -83,12 +85,12 @@ export function MedicineDemandPage() {
                   Demand trend
                 </h2>
                 <p className="mb-4 text-xs text-slate-500">
-                  Monthly required units per medicine (simulated).
+                  Monthly required units per medicine.
                 </p>
                 <DemandChart run={run} />
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section data-tour="demand-table" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 className="mb-3 text-sm font-semibold text-slate-800">
                   Demand calculation per medicine
                 </h2>

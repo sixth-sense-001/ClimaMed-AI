@@ -122,7 +122,7 @@ export function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Reports"
-        subtitle="Simulation report generation and export — all figures are simulated"
+        subtitle="Simulation report generation and export"
         actions={
           selected ? (
             <div className="flex gap-2">
@@ -199,8 +199,7 @@ export function ReportsPage() {
             Scenario comparison
           </h2>
           <p className="mb-3 text-xs text-slate-500">
-            Side-by-side comparison of two saved simulation runs (all values
-            simulated). Runs share the same facility and observed history; only
+            Side-by-side comparison of two saved simulation runs. Runs share the same facility and observed history; only
             scenario parameters differ.
           </p>
           <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
@@ -349,7 +348,7 @@ export function ReportsPage() {
               {[
                 ["Projected malaria cases (horizon total)", selected.results.kpis.total_projected_cases],
                 ["Estimated medicine demand (units)", selected.results.kpis.total_estimated_demand_units],
-                ["Current simulated stock (units)", selected.results.kpis.current_total_stock_units],
+                ["Current stock (units)", selected.results.kpis.current_total_stock_units],
                 ["Stock-out / expiry alerts", `${selected.results.kpis.stockout_alerts} / ${selected.results.kpis.expiry_alerts}`],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg border border-slate-100 p-3">

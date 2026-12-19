@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  // Class-based dark mode: the `dark` class is toggled on <html> by ThemeContext.
+  darkMode: "class",
   theme: {
     extend: {
       colors: {

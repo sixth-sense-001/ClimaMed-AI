@@ -9,8 +9,11 @@ import {
 } from "react";
 import { ApiClientError } from "../services/apiClient";
 import { fetchFacilities } from "../services/domainService";
+import { useAuthContext } from "../hooks/useAuthContext";
 import {
   fetchLatestRun,
+  fetchScenarios,
+  resetDemoRun,
   runSimulation,
 } from "../services/simulationService";
 import type {
@@ -19,7 +22,6 @@ import type {
   SimulationRun,
   SimulationScenario,
 } from "../types/domain";
-import { fetchScenarios } from "../services/simulationService";
 
 const FACILITY_KEY = "climamed.selectedFacilityId";
 
@@ -43,6 +45,8 @@ interface SimulationContextValue {
   refreshLatest: () => Promise<void>;
   /** Replace the in-memory run (e.g., after a recommendation status update). */
   setRun: (run: SimulationRun | null) => void;
+  /** Restore the demo baseline for the selected facility. */
+  resetDemo: () => Promise<SimulationRun | null>;
 }
 
 const SimulationContext = createContext<SimulationContextValue>({
@@ -58,9 +62,12 @@ const SimulationContext = createContext<SimulationContextValue>({
   executeRun: async () => null,
   refreshLatest: async () => {},
   setRun: () => {},
+  resetDemo: async () => null,
 });
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
+  const auth = useAuthContext();
+  const assignedFacilityCode = auth.user?.facility_code ?? null;
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [facilitiesLoading, setFacilitiesLoading] = useState(true);
   const [facilityId, setFacilityIdState] = useState<number | null>(() => {
@@ -93,6 +100,14 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         setFacilities(items);
         if (scenRes) setScenarios(scenRes.items);
         setFacilityIdState((prev) => {
+          // Accounts scoped to a facility (e.g. the judge demo account) always
+          // open their assigned facility; other users keep their stored choice.
+          if (assignedFacilityCode) {
+            const assigned = items.find(
+              (f) => f.facility_code === assignedFacilityCode,
+            );
+            if (assigned) return assigned.id;
+          }
           if (prev !== null && items.some((f) => f.id === prev)) return prev;
           return items[0]?.id ?? null;
         });
@@ -109,7 +124,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [assignedFacilityCode]);
 
   const refreshLatest = useCallback(async () => {
     if (facilityId === null) return;
@@ -170,6 +185,27 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [facilityId],
   );
 
+  const resetDemo = useCallback(async () => {
+    if (facilityId === null) return null;
+    setRunLoading(true);
+    setRunError(null);
+    try {
+      const fresh = await resetDemoRun(facilityId);
+      setRun(fresh);
+      fetchScenarios()
+        .then((res) => setScenarios(res.items))
+        .catch(() => {});
+      return fresh;
+    } catch (err) {
+      setRunError(
+        err instanceof ApiClientError ? err.message : "Reset failed.",
+      );
+      return null;
+    } finally {
+      setRunLoading(false);
+    }
+  }, [facilityId]);
+
   const facility = useMemo(
     () => facilities.find((f) => f.id === facilityId) ?? null,
     [facilities, facilityId],
@@ -189,10 +225,11 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       executeRun,
       refreshLatest,
       setRun,
+      resetDemo,
     }),
     [
       facilities, facilitiesLoading, facilityId, setFacilityId, facility,
-      run, runLoading, runError, scenarios, executeRun, refreshLatest,
+      run, runLoading, runError, scenarios, executeRun, refreshLatest, resetDemo,
     ],
   );
 
