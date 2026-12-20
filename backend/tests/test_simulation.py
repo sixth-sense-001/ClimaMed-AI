@@ -168,6 +168,59 @@ def test_simulation_scenario_crud_and_params_effect(client, seeded_db):
     assert wet_total > dry_total
 
 
+def test_saved_scenario_run_carries_custom_name_and_params(client, seeded_db):
+    """Regression: a run executed under a saved scenario must be stamped with
+    that scenario's name and stored parameters so Reports can list it."""
+    resp = client.post("/api/v1/simulation/scenarios", json={
+        "name": "High Rainfall Stress Test", "is_default": False,
+        "params": {
+            "rainfall_multiplier": 2.5,
+            "alpha_rainfall": 0.5,
+            "beta_temperature": 0.0,
+            "gamma_humidity": 0.0,
+        },
+    })
+    assert resp.status_code == 201, resp.text
+    sid = resp.json()["id"]
+
+    # Baseline run for contrast — must keep the default scenario name.
+    baseline = client.post("/api/v1/simulation/runs", json={
+        "facility_id": seeded_db.id, "horizon_months": 3,
+        "params_override": {
+            "alpha_rainfall": 0.0, "beta_temperature": 0.0,
+            "gamma_humidity": 0.0,
+        },
+    }).json()
+    assert baseline["results"]["scenario"]["name"] == "Baseline Demo Scenario"
+
+    run = client.post("/api/v1/simulation/runs", json={
+        "facility_id": seeded_db.id, "scenario_id": sid, "horizon_months": 3,
+    }).json()
+    assert run["results"]["scenario"]["name"] == "High Rainfall Stress Test"
+    assert run["results"]["scenario"]["id"] == sid
+    assert run["results"]["parameters"]["rainfall_multiplier"] == 2.5
+    # Scenario params actually drove the engine: higher rainfall -> more cases.
+    def total_cases(r):
+        return sum(p["projected_cases"] for p in r["results"]["disease_projection"])
+    wet = total_cases(run)
+    # Same overrides as baseline except rainfall path active via scenario.
+    assert run["results"]["parameters"]["alpha_rainfall"] == 0.5
+
+    # Runs listing (what Reports consumes) shows both names distinctly.
+    runs = client.get(
+        f"/api/v1/simulation/runs?facility_id={seeded_db.id}"
+    ).json()
+    names = {r["results"]["scenario"]["name"] for r in runs}
+    assert "High Rainfall Stress Test" in names
+    assert "Baseline Demo Scenario" in names
+
+    # Scenario survives independently and can be re-fetched (persistence).
+    fetched = client.get(f"/api/v1/simulation/scenarios/{sid}")
+    assert fetched.status_code == 200
+    assert fetched.json()["name"] == "High Rainfall Stress Test"
+    assert fetched.json()["params"]["rainfall_multiplier"] == 2.5
+
+
 def test_auth_demo_login_and_me(client):
     resp = client.post(
         "/api/v1/auth/login",

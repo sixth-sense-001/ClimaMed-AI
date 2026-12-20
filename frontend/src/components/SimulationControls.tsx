@@ -66,7 +66,7 @@ interface SimulationControlsProps {
 }
 
 export function SimulationControls({ compact = false }: SimulationControlsProps) {
-  const { facilityId, executeRun, runLoading, scenarios, run } = useSimulation();
+  const { facilityId, executeRun, runLoading, scenarios, run, refreshScenarios } = useSimulation();
   const [params, setParams] = useState<SimulationParams>(DEFAULT_PARAMS);
   const [horizon, setHorizon] = useState(3);
   const [links, setLinks] = useState<FacilityMedicine[]>([]);
@@ -150,12 +150,24 @@ export function SimulationControls({ compact = false }: SimulationControlsProps)
       return;
     }
     try {
-      await createScenario({
-        name: saveName.trim(),
+      const name = saveName.trim();
+      const created = await createScenario({
+        name,
         description: "Saved from Simulation Control Centre.",
         params: buildOverrides as SimulationParams,
       });
-      setSaveMsg(`Scenario "${saveName.trim()}" saved.`);
+      // Execute the saved scenario so Reports and comparisons can reference
+      // it by name; the stored params are exactly what was just saved.
+      const savedRun = await executeRun({
+        scenario_id: created.id,
+        horizon_months: horizon,
+      });
+      void refreshScenarios();
+      setSaveMsg(
+        savedRun
+          ? `Scenario "${name}" saved — run #${savedRun.id} recorded under this name.`
+          : `Scenario "${name}" saved (run failed — see error above).`,
+      );
       setSaveName("");
     } catch {
       setSaveMsg("Failed to save scenario.");

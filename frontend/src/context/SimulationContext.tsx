@@ -43,6 +43,8 @@ interface SimulationContextValue {
   }) => Promise<SimulationRun | null>;
   /** Reload the most recent persisted run without re-executing. */
   refreshLatest: () => Promise<void>;
+  /** Reload the saved-scenario list (e.g., after creating one). */
+  refreshScenarios: () => Promise<void>;
   /** Replace the in-memory run (e.g., after a recommendation status update). */
   setRun: (run: SimulationRun | null) => void;
   /** Restore the demo baseline for the selected facility. */
@@ -61,6 +63,7 @@ const SimulationContext = createContext<SimulationContextValue>({
   scenarios: [],
   executeRun: async () => null,
   refreshLatest: async () => {},
+  refreshScenarios: async () => {},
   setRun: () => {},
   resetDemo: async () => null,
 });
@@ -185,6 +188,15 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [facilityId],
   );
 
+  const refreshScenarios = useCallback(async () => {
+    try {
+      const res = await fetchScenarios();
+      setScenarios(res.items);
+    } catch {
+      // Scenario list is auxiliary; keep the last known list on failure.
+    }
+  }, []);
+
   const resetDemo = useCallback(async () => {
     if (facilityId === null) return null;
     setRunLoading(true);
@@ -224,12 +236,14 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       scenarios,
       executeRun,
       refreshLatest,
+      refreshScenarios,
       setRun,
       resetDemo,
     }),
     [
       facilities, facilitiesLoading, facilityId, setFacilityId, facility,
-      run, runLoading, runError, scenarios, executeRun, refreshLatest, resetDemo,
+      run, runLoading, runError, scenarios, executeRun, refreshLatest,
+      refreshScenarios, resetDemo,
     ],
   );
 
