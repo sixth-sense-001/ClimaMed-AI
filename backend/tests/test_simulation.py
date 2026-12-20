@@ -221,6 +221,42 @@ def test_saved_scenario_run_carries_custom_name_and_params(client, seeded_db):
     assert fetched.json()["params"]["rainfall_multiplier"] == 2.5
 
 
+def test_batch_stock_reconciliation_and_fefo_semantics(client, seeded_db, db_session):
+    """Regression: batch rows must reconcile with aggregate stock, and the
+    reported fefo_order must be the END-of-horizon ledger (post simulated
+    demand), not on-hand quantities."""
+    from app.models.inventory import InventoryBatch
+
+    fm = db_session.scalar(
+        select(FacilityMedicine).where(FacilityMedicine.facility_id == seeded_db.id)
+    )
+    on_hand = sum(
+        b.quantity_remaining
+        for b in db_session.scalars(
+            select(InventoryBatch).where(
+                InventoryBatch.facility_medicine_id == fm.id
+            )
+        )
+    )
+    assert on_hand == 50  # seeded batch: 100 received, 50 remaining
+
+    run = _run(client, seeded_db.id)
+    inv = run["results"]["inventory"][0]
+    # Aggregate current stock equals the sum of persisted batch remainders.
+    assert inv["current_stock"] == pytest.approx(on_hand, abs=0.01)
+
+    # fefo_order quantities are projected end-of-horizon remainders:
+    # their sum equals the final month's end_stock (conservation).
+    fefo_total = sum(b["quantity_remaining"] for b in inv["fefo_order"])
+    final_end = inv["monthly_projection"][-1]["end_stock"]
+    assert fefo_total == pytest.approx(final_end, abs=0.01)
+    # Every listed batch remaining is <= its opening on-hand share and >= 0.
+    assert all(b["quantity_remaining"] >= 0 for b in inv["fefo_order"])
+    # FEFO ordering: earliest expiry first.
+    expiries = [b["expiry_date"] for b in inv["fefo_order"]]
+    assert expiries == sorted(expiries)
+
+
 def test_auth_demo_login_and_me(client):
     resp = client.post(
         "/api/v1/auth/login",

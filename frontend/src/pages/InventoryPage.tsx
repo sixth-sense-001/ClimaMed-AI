@@ -144,15 +144,20 @@ export function InventoryPage() {
 
                 <div className="mt-4 grid gap-4 lg:grid-cols-2">
                   <div>
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Batches (FEFO order)
                     </h3>
+                    <p className="mb-2 text-[11px] text-slate-400">
+                      Projected remaining at the end of the horizon after simulated
+                      FEFO demand — not current on-hand stock. Batches fully
+                      consumed or written off are omitted.
+                    </p>
                     <div className="overflow-x-auto">
                       <table className="min-w-full divide-y divide-slate-200 text-sm">
                         <thead className="bg-slate-50 text-left text-xs text-slate-500">
                           <tr>
                             <th className="px-3 py-2">Batch</th>
-                            <th className="px-3 py-2 text-right">Remaining</th>
+                            <th className="px-3 py-2 text-right">Remaining (proj.)</th>
                             <th className="px-3 py-2">Expiry</th>
                             <th className="px-3 py-2">Source</th>
                           </tr>
