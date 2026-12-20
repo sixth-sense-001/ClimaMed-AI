@@ -55,10 +55,11 @@ function buildCsv(run: SimulationRun): string {
 }
 
 export function ReportsPage() {
-  const { facilityId, run: currentRun } = useSimulation();
+  const { facilityId, run: currentRun, setRun } = useSimulation();
   const [runs, setRuns] = useState<SimulationRun[]>([]);
   const [selected, setSelected] = useState<SimulationRun | null>(null);
   const [loading, setLoading] = useState(false);
+  const [openError, setOpenError] = useState<string | null>(null);
   const [cmpA, setCmpA] = useState<number | null>(null);
   const [cmpB, setCmpB] = useState<number | null>(null);
   const [runA, setRunA] = useState<SimulationRun | null>(null);
@@ -78,8 +79,18 @@ export function ReportsPage() {
   }, [currentRun, selected]);
 
   const openRun = async (id: number) => {
-    const full = await fetchRun(id);
-    setSelected(full);
+    setOpenError(null);
+    try {
+      const full = await fetchRun(id);
+      setSelected(full);
+      // Publish the selection to the shared simulation context so the
+      // Insight Assistant and data pages answer for this run, not a stale one.
+      setRun(full);
+    } catch {
+      setOpenError(
+        `Could not load run #${id}. It may no longer exist — the previous selection is unchanged.`,
+      );
+    }
   };
 
   // Scenario comparison: load the two selected runs side by side.
@@ -152,6 +163,11 @@ export function ReportsPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-sm font-semibold text-slate-800">Select a simulation run</h2>
+        {openError && (
+          <p className="mb-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            {openError}
+          </p>
+        )}
         {loading ? (
           <p className="text-sm text-slate-500">Loading runs…</p>
         ) : runs.length === 0 ? (
